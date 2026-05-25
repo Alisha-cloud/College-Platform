@@ -128,3 +128,9 @@
     @apply font-sans;
   }
 }
+.dark {
+  color-scheme: dark;
+}
+body {
+  @apply bg-white text-black dark:bg-black dark:text-white;
+}

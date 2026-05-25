@@ -2,19 +2,29 @@
 
 import Link from "next/link";
 
+import { useState } from "react";
+
 import { College } from "@/types/college";
 
 import { Card, CardContent } from "@/components/ui/card";
 
 import { useCompareStore } from "@/store/compare-store";
 
-import { useSavedStore } from "@/store/saved-store";
+import { Heart } from "lucide-react";
+
+import { useSession } from "next-auth/react";
+
+import { useRouter } from "next/navigation";
+
+import { toast } from "sonner";
 
 interface Props {
   college: College;
 }
 
-export function CollegeCard({ college }: Props) {
+export function CollegeCard({
+  college,
+}: Props) {
   const selected = useCompareStore(
     (state) => state.selected
   );
@@ -27,17 +37,60 @@ export function CollegeCard({ college }: Props) {
     (state) => state.removeCollege
   );
 
-  const isSelected = selected.includes(college.id);
+  const isSelected = selected.includes(
+    college.id
+  );
 
-  const saved = useSavedStore(
-  (state) => state.saved
-);
+  const { data: session } =
+    useSession();
 
-const toggleSaved = useSavedStore(
-  (state) => state.toggleSaved
-);
+  const router = useRouter();
 
-const isSaved = saved.includes(college.id);
+  const [saved, setSaved] =
+    useState(false);
+
+  async function handleSave(
+    e: React.MouseEvent
+  ) {
+    e.preventDefault();
+
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        "/api/save-college",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+
+          body: JSON.stringify({
+            collegeId: college.id,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+setSaved(data.saved);
+
+if (data.saved) {
+  toast.success("College saved ❤️");
+} else {
+  toast.error("Removed from saved");
+}
+
+router.refresh();
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -47,37 +100,38 @@ const isSaved = saved.includes(college.id);
       >
         <Card className="flex h-full flex-col overflow-hidden rounded-2xl transition hover:scale-[1.01] hover:shadow-xl">
           <img
-            src={college.imageUrl || "/placeholder.jpg"}
+            src={
+              college.imageUrl ||
+              "/placeholder.jpg"
+            }
             alt={college.name}
             className="h-48 w-full object-cover"
           />
 
           <CardContent className="flex flex-1 flex-col p-5">
-           <div className="flex items-center justify-between">
-  <h2 className="text-xl font-semibold">
-    {college.name}
-  </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">
+                {college.name}
+              </h2>
 
-  <div className="flex items-center gap-2">
-    <button
-      onClick={(e) => {
-        e.preventDefault();
-        toggleSaved(college.id);
-      }}
-      className={`rounded-full px-3 py-1 text-sm font-medium transition ${
-        isSaved
-          ? "bg-pink-500 text-white"
-          : "bg-gray-200"
-      }`}
-    >
-      {isSaved ? "♥" : "♡"}
-    </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleSave}
+                  className={`rounded-full p-2 transition-all duration-300 hover:scale-110 active:scale-95 ${
+  saved
+    ? "bg-red-500 text-white"
+    : "bg-gray-100"
+}`}
+                >
+                  <Heart className="h-5 w-5" />
+                </button>
 
-    <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
-      ⭐ {college.rating}
-    </span>
-  </div>
-</div>
+                <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                  ⭐ {college.rating}
+                </span>
+              </div>
+            </div>
+
             <p className="mt-3 text-sm text-muted-foreground">
               📍 {college.location}
             </p>
@@ -88,7 +142,8 @@ const isSaved = saved.includes(college.id);
 
             <div className="mt-auto pt-6">
               <p className="text-lg font-bold">
-                ₹ {college.fees.toLocaleString()}
+                ₹{" "}
+                {college.fees.toLocaleString("en-IN")}
               </p>
 
               <p className="text-sm text-muted-foreground">

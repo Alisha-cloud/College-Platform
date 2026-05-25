@@ -1,37 +1,65 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
-import { useSavedStore } from "@/store/saved-store";
+import {
+  signOut,
+  useSession,
+} from "next-auth/react";
 
 export function Navbar() {
-  const saved = useSavedStore(
-    (state) => state.saved
-  );
+  const { data: session } =
+    useSession();
 
   return (
-    <nav className="mb-10 flex items-center justify-between">
+    <nav className="mb-8 flex items-center justify-between rounded-2xl border bg-card px-6 py-4 shadow-sm">
       <Link
         href="/"
-        className="text-3xl font-bold"
+        className="text-2xl font-bold"
       >
-        CollegeFinder
+        CollegeHub
       </Link>
 
       <div className="flex items-center gap-4">
-        <Link
-          href="/"
-          className="text-sm font-medium"
-        >
-          Home
-        </Link>
+        {session?.user ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {session.user.email}
+            </p>
+            <Link
+  href="/saved"
+  className="rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+>
+  Saved
+</Link>
+            <button
+              onClick={() =>
+                signOut()
+              }
+              className="rounded-xl bg-black px-4 py-2 text-white"
+            >
+              Logout
+            </button><ThemeToggle />
+            
+          </>
+        ) : (
+          <>
+            <Link
+              href="/login"
+              className="rounded-xl border px-4 py-2"
+            >
+              Login
+            </Link>
 
-        <Link
-          href="/saved"
-          className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white"
-        >
-          Saved ({saved.length})
-        </Link>
+            <Link
+              href="/signup"
+              className="rounded-xl bg-black px-4 py-2 text-white"
+            >
+              Signup
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   );

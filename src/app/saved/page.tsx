@@ -1,46 +1,50 @@
-"use client";
+import { prisma } from "@/lib/prisma";
+
+import { getServerSession } from "next-auth";
+
+import { authOptions } from "@/lib/auth";
+
+import { redirect } from "next/navigation";
 
 import { Navbar } from "@/components/navbar";
 
-import { useSavedStore } from "@/store/saved-store";
-
 import { CollegeCard } from "@/components/college/college-card";
 
-import { College } from "@/types/college";
+export default async function SavedPage() {
+  const session =
+    await getServerSession(authOptions);
 
-import { useEffect, useState } from "react";
+  if (!session?.user?.email) {
+    redirect("/login");
+  }
 
-export default function SavedPage() {
-  const saved = useSavedStore(
-    (state) => state.saved
-  );
+  const user = await prisma.user.findUnique({
+    where: {
+      email: session.user.email,
+    },
+  });
 
-  const [colleges, setColleges] = useState<
-    College[]
-  >([]);
+  if (!user) {
+    redirect("/login");
+  }
 
-  useEffect(() => {
-    async function fetchColleges() {
-      const res = await fetch("/api/colleges");
+  const savedColleges =
+    await prisma.savedCollege.findMany({
+      where: {
+        userId: user.id,
+      },
 
-      const data = await res.json();
-
-      setColleges(
-        data.filter((college: College) =>
-          saved.includes(college.id)
-        )
-      );
-    }
-
-    fetchColleges();
-  }, [saved]);
+      include: {
+        college: true,
+      },
+    });
 
   return (
-    <main className="min-h-screen p-6">
+    <main className="min-h-screen bg-background p-6">
       <div className="mx-auto max-w-7xl">
         <Navbar />
 
-        <div className="mb-8">
+        <div className="mt-10">
           <h1 className="text-5xl font-bold">
             Saved Colleges
           </h1>
@@ -50,16 +54,16 @@ export default function SavedPage() {
           </p>
         </div>
 
-        {colleges.length === 0 ? (
-          <div className="rounded-2xl border p-10 text-center">
+        {savedColleges.length === 0 ? (
+          <div className="mt-10 rounded-3xl border p-16 text-center text-lg">
             No saved colleges yet ❤️
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {colleges.map((college) => (
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {savedColleges.map((item) => (
               <CollegeCard
-                key={college.id}
-                college={college}
+                key={item.id}
+                college={item.college}
               />
             ))}
           </div>
