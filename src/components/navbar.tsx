@@ -22,6 +22,7 @@ export function Navbar() {
       </Link>
 
       <div className="flex items-center gap-4">
+        <ThemeToggle />
         {session?.user ? (
           <>
             <p className="text-sm text-muted-foreground">
@@ -40,7 +41,7 @@ export function Navbar() {
               className="rounded-xl bg-black px-4 py-2 text-white"
             >
               Logout
-            </button><ThemeToggle />
+            </button>
             
           </>
         ) : (
