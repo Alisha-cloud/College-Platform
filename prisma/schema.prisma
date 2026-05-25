@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String?
+  saved     SavedCollege[]
+  createdAt DateTime @default(now())
+}
+
+model College {
+  id          String   @id @default(cuid())
+  name        String
+  location    String
+  fees        Int
+  rating      Float
+  description String
+  imageUrl    String?
+  courses     Course[]
+  placements  Placement?
+  reviews     Review[]
+  savedBy     SavedCollege[]
+}
+
+model Course {
+  id        String  @id @default(cuid())
+  name      String
+  duration  String
+  college   College @relation(fields: [collegeId], references: [id])
+  collegeId String
+}
+
+model Placement {
+  id            String  @id @default(cuid())
+  averageSalary Float
+  highestSalary Float
+  recruiters    String
+  college        College @relation(fields: [collegeId], references: [id])
+  collegeId      String  @unique
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  content   String
+  rating    Int
+  college   College  @relation(fields: [collegeId], references: [id])
+  collegeId String
+}
+
+model SavedCollege {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  college   College  @relation(fields: [collegeId], references: [id])
+  collegeId String
+
+  @@unique([userId, collegeId])
+}
