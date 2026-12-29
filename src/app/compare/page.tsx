@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 
 import { Navbar } from "@/components/navbar";
 
+import { College } from "@/types/college";
+
 interface Props {
   searchParams: Promise<{
     ids?: string;
@@ -16,7 +18,7 @@ export default async function ComparePage({
   const ids =
     params.ids?.split(",") || [];
 
-  const colleges =
+  const colleges: College[] =
     await prisma.college.findMany({
       where: {
         id: {
