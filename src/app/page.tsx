@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
+import { RotateCcw, SearchX, X } from "lucide-react";
+
 import { College } from "@/types/college";
 
 import { CollegeCard } from "@/components/college/college-card";
@@ -50,12 +52,28 @@ const [maxFees, setMaxFees] =
     fetchColleges();
   }, []);
 
+  const normalizedSearch = search.trim().toLowerCase();
+
+  const hasActiveFilters =
+    search !== "" ||
+    location !== "" ||
+    minRating !== "" ||
+    maxFees !== "";
+
+  function clearFilters() {
+    setSearch("");
+    setLocation("");
+    setMinRating("");
+    setMaxFees("");
+  }
+
   const filteredColleges = colleges.filter(
   (college) => {
     const matchesSearch =
+      normalizedSearch === "" ||
       college.name
         .toLowerCase()
-        .includes(search.toLowerCase());
+        .includes(normalizedSearch);
 
     const matchesLocation =
       location === "" ||
@@ -102,6 +120,7 @@ const [maxFees, setMaxFees] =
           <div className="mt-6">
             <input
               type="text"
+              aria-label="Search colleges"
               placeholder="Search colleges..."
               value={search}
               onChange={(e) =>
@@ -112,6 +131,7 @@ const [maxFees, setMaxFees] =
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
   <select
+    aria-label="Filter by location"
     value={location}
     onChange={(e) =>
       setLocation(e.target.value)
@@ -132,6 +152,7 @@ const [maxFees, setMaxFees] =
   </select>
 
   <select
+    aria-label="Filter by minimum rating"
     value={minRating}
     onChange={(e) =>
       setMinRating(e.target.value)
@@ -156,6 +177,7 @@ const [maxFees, setMaxFees] =
   </select>
 
   <select
+    aria-label="Filter by maximum fees"
     value={maxFees}
     onChange={(e) =>
       setMaxFees(e.target.value)
@@ -179,18 +201,60 @@ const [maxFees, setMaxFees] =
     </option>
   </select>
 </div>
+          {hasActiveFilters && (
+            <div className="mt-4 flex justify-stretch sm:justify-end">
+              <button
+                type="button"
+                onClick={clearFilters}
+                aria-label="Clear filters"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Clear Filters
+              </button>
+            </div>
+          )}
         </div>
 
         
 
-        <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredColleges.map((college) => (
-            <CollegeCard
-              key={college.id}
-              college={college}
-            />
-          ))}
-        </div>
+        {filteredColleges.length === 0 ? (
+          <section
+            aria-live="polite"
+            className="flex flex-col items-center justify-center rounded-3xl border bg-card px-6 py-16 text-center shadow-sm"
+          >
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+              <SearchX className="h-7 w-7" aria-hidden="true" />
+            </div>
+
+            <h2 className="text-2xl font-semibold">
+              No colleges found
+            </h2>
+
+            <p className="mt-2 max-w-md text-sm text-muted-foreground sm:text-base">
+              We couldn&apos;t find any colleges matching your search criteria. Try adjusting your filters.
+            </p>
+
+            <button
+              type="button"
+              onClick={clearFilters}
+              aria-label="Clear filters"
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Clear Filters
+            </button>
+          </section>
+        ) : (
+          <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredColleges.map((college) => (
+              <CollegeCard
+                key={college.id}
+                college={college}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {selected.length >= 2 && (
