@@ -10,6 +10,15 @@ import { Navbar } from "@/components/navbar";
 
 import { CollegeCard } from "@/components/college/college-card";
 
+import { College } from "@/types/college";
+
+interface SavedCollegeWithCollege {
+  id: string;
+  userId: string;
+  collegeId: string;
+  college: College;
+}
+
 export default async function SavedPage() {
   const session =
     await getServerSession(authOptions);
@@ -28,7 +37,7 @@ export default async function SavedPage() {
     redirect("/login");
   }
 
-  const savedColleges =
+  const savedColleges: SavedCollegeWithCollege[] =
     await prisma.savedCollege.findMany({
       where: {
         userId: user.id,

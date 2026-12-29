@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Briefcase,
   Building2,
   CheckCircle2,
   Clock,
+  Compass,
   IndianRupee,
   MapPin,
   MessageSquare,
@@ -49,6 +51,13 @@ interface CollegeDetails extends College {
   placements: PlacementItem | null;
   reviews: ReviewItem[];
 }
+
+type RelatedCollege = Pick<
+  College,
+  "id" | "name" | "location" | "rating" | "fees" | "imageUrl"
+>;
+
+const MAX_RELATED_COLLEGES = 3;
 
 interface Props {
   params: Promise<{
@@ -114,6 +123,59 @@ export default async function CollegeDetailPage({ params }: Props) {
   if (!college) {
     return notFound();
   }
+
+  const relatedSelect = {
+    id: true,
+    name: true,
+    location: true,
+    rating: true,
+    fees: true,
+    imageUrl: true,
+  } as const;
+
+  const relatedOrderBy = [
+    { rating: "desc" as const },
+    { name: "asc" as const },
+    { id: "asc" as const },
+  ];
+
+  // Prioritize colleges in the same location, excluding the current college.
+  const sameLocationColleges: RelatedCollege[] = await prisma.college.findMany({
+    where: {
+      id: {
+        not: college.id,
+      },
+      location: college.location,
+    },
+    select: relatedSelect,
+    orderBy: relatedOrderBy,
+    take: MAX_RELATED_COLLEGES,
+  });
+
+  const remainingSlots = MAX_RELATED_COLLEGES - sameLocationColleges.length;
+
+  // Fill any remaining slots with other colleges, excluding current & already selected IDs.
+  const fallbackColleges: RelatedCollege[] =
+    remainingSlots > 0
+      ? await prisma.college.findMany({
+          where: {
+            id: {
+              notIn: [
+                college.id,
+                ...sameLocationColleges.map((item) => item.id),
+              ],
+            },
+          },
+          select: relatedSelect,
+          orderBy: relatedOrderBy,
+          take: remainingSlots,
+        })
+      : [];
+
+  const relatedColleges: RelatedCollege[] = [
+    ...sameLocationColleges,
+    ...fallbackColleges,
+  ];
 
   // Single source of truth: prefer the dedicated Placement relation and fall
   // back to summary package fields stored directly on College.
@@ -499,7 +561,7 @@ export default async function CollegeDetailPage({ params }: Props) {
         </section>
 
         {/* Student Reviews */}
-        <section aria-labelledby="student-reviews-heading" className="mt-12 pb-6">
+        <section aria-labelledby="student-reviews-heading" className="mt-12">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-muted text-foreground">
@@ -582,6 +644,99 @@ export default async function CollegeDetailPage({ params }: Props) {
                   </article>
                 );
               })}
+            </div>
+          )}
+        </section>
+
+        {/* Related Colleges */}
+        <section
+          aria-labelledby="related-colleges-heading"
+          className="mt-12 pb-6"
+        >
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-muted text-foreground">
+              <Compass className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="related-colleges-heading"
+                className="text-2xl font-bold sm:text-3xl"
+              >
+                Related Colleges
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Other colleges to explore based on location and rating
+              </p>
+            </div>
+          </div>
+
+          {relatedColleges.length === 0 ? (
+            <Card className="rounded-3xl border bg-card py-12 text-center shadow-sm ring-0">
+              <CardContent className="flex flex-col items-center px-6">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                  <Compass className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <p className="text-base font-medium text-muted-foreground">
+                  No related colleges available yet.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedColleges.map((relatedCollege) => (
+                <Card
+                  key={relatedCollege.id}
+                  className="flex h-full flex-col gap-0 overflow-hidden rounded-3xl border bg-card py-0 shadow-sm ring-0 transition hover:-translate-y-0.5 hover:shadow-lg"
+                >
+                  <img
+                    src={relatedCollege.imageUrl || "/placeholder.jpg"}
+                    alt={relatedCollege.name}
+                    className="h-44 w-full object-cover"
+                  />
+
+                  <CardContent className="flex flex-1 flex-col p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border border-green-200 bg-green-100 px-3 py-1 text-xs font-semibold normal-case tracking-normal text-green-800 dark:border-green-900 dark:bg-green-950/60 dark:text-green-300"
+                      >
+                        <Star
+                          className="h-3.5 w-3.5 fill-current"
+                          aria-hidden="true"
+                        />
+                        {relatedCollege.rating}
+                      </Badge>
+
+                      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                        {relatedCollege.location}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 text-xl font-semibold leading-snug">
+                      {relatedCollege.name}
+                    </h3>
+
+                    <div className="mt-auto pt-5">
+                      <p className="text-xs text-muted-foreground">
+                        Total Fees
+                      </p>
+                      <p className="text-lg font-bold">
+                        {inrCurrencyFormatter.format(relatedCollege.fees)}
+                      </p>
+
+                      <Link
+                        href={`/college/${relatedCollege.id}`}
+                        aria-label={`View College: ${relatedCollege.name}`}
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        View College
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           )}
         </section>
